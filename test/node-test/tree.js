@@ -37,11 +37,39 @@ describe('Ternary Search Tree', () => {
     assert.strictEqual(tst.lookup(lookupKey), 'b')
   })
 
+  test('empty buffer and non-ascii lookup return null', () => {
+    const tst = new TernarySearchTree()
+    tst.insert('a', 'a')
+    assert.strictEqual(tst.lookup(Buffer.alloc(0)), null)
+    assert.strictEqual(tst.lookup(Buffer.from([0x80])), null)
+    assert.strictEqual(tst.lookup(Buffer.from([0x61, 0x80])), null)
+    assert.strictEqual(tree.lookup(Buffer.alloc(0)), null)
+    assert.strictEqual(tree.lookup(Buffer.from([0xff])), null)
+  })
+
+  test('single-character and prefix lookups', () => {
+    const tst = new TernarySearchTree()
+    tst.insert('ab', 'ab')
+    assert.strictEqual(tst.lookup(Buffer.from('a')), null)
+    assert.strictEqual(tst.lookup(Buffer.from('ab')), 'ab')
+    assert.strictEqual(tst.lookup(Buffer.from('AB')), 'ab')
+    assert.strictEqual(tst.lookup(Buffer.from('abc')), null)
+    tst.insert('a', 'a')
+    assert.strictEqual(tst.lookup(Buffer.from('a')), 'a')
+    assert.strictEqual(tst.lookup(Buffer.from('A')), 'a')
+    assert.strictEqual(tst.lookup(Buffer.from('ab')), 'ab')
+  })
+
   test('tree', () => {
     for (let i = 0; i < wellknownHeaderNames.length; ++i) {
       const key = wellknownHeaderNames[i]
-      assert.strictEqual(tree.lookup(Buffer.from(key)), headerNameLowerCasedRecord[key])
+      const expected = headerNameLowerCasedRecord[key]
+      assert.strictEqual(tree.lookup(Buffer.from(key)), expected)
+      assert.strictEqual(tree.lookup(Buffer.from(key.toLowerCase())), expected)
+      assert.strictEqual(tree.lookup(Buffer.from(key.toUpperCase())), expected)
     }
+    assert.strictEqual(tree.lookup(Buffer.from('x-request-id')), null)
+    assert.strictEqual(tree.lookup(Buffer.from('content-')), null)
   })
 
   test('fuzz', () => {
